@@ -1,0 +1,23 @@
+#lesson-chat-root{position:fixed;right:24px;bottom:24px;z-index:95;font-family:Arial,sans-serif}
+.chat-launch{width:56px;height:56px;border:0;border-radius:50%;background:#232321;color:#fff;font-weight:800;box-shadow:0 10px 28px #0003;cursor:pointer}
+.chat-panel{position:absolute;right:0;bottom:68px;width:min(390px,calc(100vw - 24px));height:min(600px,calc(100dvh - 110px));background:#fbfaf6;border:1px solid #ded9cf;border-radius:20px;box-shadow:0 18px 55px #0003;display:flex;flex-direction:column;overflow:hidden;color:#232321}
+.chat-panel header{padding:19px 20px 15px;border-bottom:1px solid #e5dfd4;display:flex;justify-content:space-between;gap:10px}
+.chat-panel header small{font-size:10px;color:#e8675a;font-weight:700;letter-spacing:.15em}
+.chat-panel header h2{font:400 27px Georgia,serif;margin:5px 0}
+.chat-panel header p{font-size:12px;color:#77736c;margin:0}
+.chat-panel header button{border:1px solid #ded9cf;background:transparent;border-radius:50%;width:34px;height:34px;font-size:24px;cursor:pointer}
+.chat-messages{flex:1;overflow:auto;padding:17px;display:flex;flex-direction:column;gap:12px}
+.chat-empty,.chat-wait{font-size:13px;line-height:1.5;color:#77736c}
+.chat-bubble{padding:12px 14px;border-radius:15px;background:#f0ece3;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-bubble.user{background:#e9eee3;align-self:flex-end;max-width:88%}
+.chat-bubble b{font-size:11px}.chat-bubble p{margin:5px 0 0}.chat-bubble small{display:block;margin-top:8px;color:#5d5b55}
+.chat-error{color:#b3342b;font-size:12px;line-height:1.5}
+#lesson-chat-form,.chat-signin{padding:14px 17px 17px;border-top:1px solid #e5dfd4}
+#lesson-chat-form label{display:block;font-size:11px;font-weight:700;margin-bottom:6px}
+#lesson-chat-form textarea{box-sizing:border-box;width:100%;resize:vertical;border:1px solid #d7d1c6;border-radius:10px;padding:10px;font:14px/1.4 Arial,sans-serif;background:#fff;color:#232321}
+.chat-form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:9px}
+.chat-form-actions button,.chat-signin button{border:0;border-radius:20px;padding:10px 14px;background:#232321;color:#fff;font-weight:700;cursor:pointer}
+.chat-form-actions button:first-child:not(:last-child){background:#e9eee3;color:#232321}
+.chat-form-actions button:disabled{opacity:.5;cursor:default}
+.chat-signin p{font-size:12px;line-height:1.5;color:#77736c}
+@media(max-width:720px){#lesson-chat-root{right:15px;bottom:calc(77px + env(safe-area-inset-bottom))}.chat-panel{bottom:66px;height:min(570px,calc(100dvh - 165px))}#lesson-chat-form textarea{font-size:16px}}
