@@ -54,9 +54,9 @@ try {
   }
   else if (command === 'once' || command === 'start') {
     loadWorkerEnv();
-    const { connection, processOne, runForever } = await import('./queue.mjs');
+    const { connection, processOne, processChatOne, runForever } = await import('./queue.mjs');
     const sql=connection();
-    if(command==='once')console.log(JSON.stringify({worked:await processOne(sql)}));
+    if(command==='once')console.log(JSON.stringify({speaking:await processOne(sql),chat:await processChatOne(sql)}));
     else await runForever(sql);
   }
   else if (command === 'status') {

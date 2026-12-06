@@ -148,6 +148,20 @@
     }
     return data.job;
   }
+  async function requestChat(method='POST',payload=null) {
+    if(!state.user)throw new Error('Đăng nhập TomEng Cloud để hỏi AI về bài học.');
+    if(!navigator.onLine)throw new Error('AI chat cần kết nối mạng.');
+    const token=await authToken(),base=String(config.apiUrl).replace(/\/+$/,'');
+    const url=method==='GET'?`${base}/lesson-chat?id=${encodeURIComponent(payload.id)}`:`${base}/lesson-chat`;
+    const result=await fetch(url,{method,headers:{authorization:`Bearer ${token}`,...(method==='POST'?{'content-type':'application/json'}:{})},body:method==='POST'?JSON.stringify(payload):undefined,cache:'no-store'});
+    let data={};try{data=await result.json();}catch{}
+    if(!result.ok){
+      if(result.status===401)throw new Error('Phiên đăng nhập hết hạn. Hãy đăng nhập lại.');
+      if(result.status===429)throw new Error('Có nhiều câu hỏi đang chờ. Hãy thử lại sau.');
+      throw new Error(data.error==='chat_unavailable'?'AI chat tạm gián đoạn. Hãy thử lại.':'Chưa gửi được câu hỏi. Hãy thử lại.');
+    }
+    return data.job;
+  }
   function setStatus(status) { state.status=status; updateTrigger(); if(dialog.open) renderDialog(); }
   async function syncNow() {
     if(!state.user||!api)return;
@@ -194,6 +208,7 @@
       state.sdkReady=true;state.sdkError='';
       const sessionResult=await state.auth.getSession();
       const identity=authSession.resolve(sessionResult);state.session=identity.session;state.user=identity.user;
+      window.dispatchEvent?.(new Event('tomeng:auth-change'));
       if(state.user)syncNow();
       return true;
     }catch(error){state.sdkError='Không tải được dịch vụ đăng nhập. Kiểm tra mạng rồi thử lại.';state.sdkReady=false;return false;}
@@ -215,7 +230,7 @@
     if(action==='back-to-auth'){state.pendingEmail='';state.mode='sign-in';state.message='';renderDialog();}
     if(action==='retry-sdk'){state.sdkError='';state.sdkReady=false;loadAuthClient();}
     if(action==='now'){state.message='';syncNow();}
-    if(action==='sign-out'){state.auth?.signOut?.().then(()=>{state.session=null;state.user=null;state.dirty=false;state.status='idle';state.lastSyncedAt='';state.message='Đã đăng xuất trên thiết bị này. Dữ liệu cục bộ vẫn còn.';renderDialog();updateTrigger();}).catch(()=>showMessage('Không đăng xuất được. Thử lại.','error'));}
+    if(action==='sign-out'){state.auth?.signOut?.().then(()=>{state.session=null;state.user=null;state.dirty=false;state.status='idle';state.lastSyncedAt='';state.message='Đã đăng xuất trên thiết bị này. Dữ liệu cục bộ vẫn còn.';renderDialog();updateTrigger();window.dispatchEvent?.(new Event('tomeng:auth-change'));}).catch(()=>showMessage('Không đăng xuất được. Thử lại.','error'));}
   });
   dialog.addEventListener('click',(event)=>{if(event.target===dialog)closeDialog();});
   dialog.addEventListener('submit',async(event)=>{
@@ -235,7 +250,7 @@
           if(result?.error)throw new Error(result.error.message||'Email hoặc mật khẩu chưa đúng.');
           const current=await state.auth.getSession();const identity=authSession.resolve(current,result);state.session=identity.session;state.user=identity.user;
           if(!state.user)throw new Error('Chưa nhận được phiên đăng nhập từ dịch vụ. Hãy thử đăng nhập lại.');
-          renderDialog();await syncNow();
+          renderDialog();window.dispatchEvent?.(new Event('tomeng:auth-change'));await syncNow();
         }
       }else if(form.dataset.syncForm==='verify'){
         const otp=String(formData.get('otp')||'').trim();state.loading=true;renderDialog();
@@ -243,13 +258,13 @@
         if(result?.error)throw new Error(result.error.message||'Mã xác minh chưa đúng hoặc đã hết hạn.');
         const current=await state.auth.getSession();const identity=authSession.resolve(current,result);state.session=identity.session;state.user=identity.user;state.pendingEmail='';
         if(!state.user){state.mode='sign-in';state.message='Email đã xác minh. Đăng nhập để bắt đầu đồng bộ.';renderDialog();return;}
-        renderDialog();await syncNow();
+        renderDialog();window.dispatchEvent?.(new Event('tomeng:auth-change'));await syncNow();
       }
     }catch(error){state.message=error?.message||'Chưa hoàn tất được thao tác.';state.messageType='error';}
     finally{state.loading=false;renderDialog();updateTrigger();}
   });
   window.addEventListener('tomeng:local-save',scheduleSync);
-  window.TOMENG_CLOUD_SYNC={requestSpeaking};
+  window.TOMENG_CLOUD_SYNC={requestSpeaking,requestChat,isSignedIn:()=>!!state.user,openSignIn:openDialog};
   window.addEventListener('online',()=>{if(state.user)syncNow();});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.user&&state.dirty)syncNow();});
   updateTrigger();

@@ -20,6 +20,12 @@ table is separate from the learning store, so analysis cannot change progress.
 Apply `migrations/20261126_speaking_analysis.sql` and grant this API role
 `SELECT, INSERT, UPDATE` on that table before deploying the new bundle.
 
+The `/lesson-chat` POST/GET routes reuse the same owner JWT. They accept a
+question, up to five phrase IDs, and up to six short prior turns. The worker
+loads canonical phrase content and returns a bounded Vietnamese explanation.
+Apply `migrations/20261204_lesson_chat.sql` before deploying the API. Chat
+jobs remain separate from the learning store and cannot alter progress.
+
 Required function environment values (configure in Neon, never commit them):
 
 - `DATABASE_URL`: connection string for the scoped `tomeng_sync_api` role.

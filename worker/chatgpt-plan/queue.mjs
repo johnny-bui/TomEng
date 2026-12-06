@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { accessToken, AuthNeedsLogin } from './auth.mjs';
 import { analysisRequestBody, validateAnalysis } from './analysis.mjs';
+import { chatRequestBody, validateChat } from './chat.mjs';
 import { callDeepModel, ProviderAuthError, ProviderLimitError } from './provider.mjs';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -60,10 +61,39 @@ export async function processOne(sql, model = process.env.TOMENG_AI_MODEL || 'gp
   return true;
 }
 
+export async function processChatOne(sql,model=process.env.TOMENG_AI_MODEL||'gpt-6.2-sol') {
+  await sql`UPDATE public.tomeng_lesson_chat
+    SET status=CASE WHEN attempts>=3 THEN 'failed' ELSE 'pending' END,error_code='worker_interrupted',locked_at=NULL,updated_at=now()
+    WHERE status='running' AND locked_at<now()-interval '5 minutes'`;
+  const rows=await sql`UPDATE public.tomeng_lesson_chat
+    SET status='running',attempts=attempts+1,locked_at=now(),updated_at=now()
+    WHERE id=(SELECT id FROM public.tomeng_lesson_chat WHERE status='pending' ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)
+    RETURNING id,phrase_ids,question,history,attempts`;
+  const job=rows[0];if(!job)return false;
+  try {
+    const result=validateChat((await askModel(chatRequestBody(job,model))).output);
+    await sql`UPDATE public.tomeng_lesson_chat
+      SET status='done',result=${JSON.stringify(result)}::jsonb,error_code=NULL,completed_at=now(),locked_at=NULL,updated_at=now()
+      WHERE id=${job.id} AND status='running'`;
+  } catch(error) {
+    const wait=error instanceof AuthNeedsLogin||error instanceof ProviderLimitError;
+    const code=error instanceof AuthNeedsLogin?'needs_login':error instanceof ProviderLimitError?'plan_limit':'chat_failed';
+    const status=wait||job.attempts<3?'pending':'failed';
+    await sql`UPDATE public.tomeng_lesson_chat
+      SET status=${status},error_code=${code},locked_at=NULL,updated_at=now(),attempts=attempts-${wait?1:0}
+      WHERE id=${job.id} AND status='running'`;
+    if(!wait)throw error;
+    return 'wait';
+  }
+  return true;
+}
+
 export async function runForever(sql) {
   while (true) {
     try {
-      const didWork = await processOne(sql);
+      const speaking=await processOne(sql);
+      const chat=await processChatOne(sql);
+      const didWork=speaking==='wait'||chat==='wait'?'wait':speaking||chat;
       if (didWork === 'wait') await sleep(15 * 60_000);
       else if (!didWork) await sleep(5000);
     } catch (error) {
