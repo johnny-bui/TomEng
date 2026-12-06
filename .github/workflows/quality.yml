@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: '3.x'
       - name: Check JavaScript syntax
-        run: node --check app.js && node --check sw.js && node --check cloud-sync.js && node --check lesson-chat.js && node --check auth-session.js && node --check sync-merge.js && node --check sync-api/index.mjs && node --check worker/chatgpt-plan/chat.mjs && node --check worker/chatgpt-plan/queue.mjs
+        run: node --check vocabulary.js && node --check app.js && node --check sw.js && node --check cloud-sync.js && node --check lesson-chat.js && node --check auth-session.js && node --check sync-merge.js && node --check sync-api/index.mjs && node --check worker/chatgpt-plan/chat.mjs && node --check worker/chatgpt-plan/queue.mjs
       - name: Test learning engine and migrations
         run: node tests/engine.test.cjs
       - name: Test Neon auth session shape
@@ -29,6 +29,8 @@ jobs:
         run: node --test tests/chatgpt-plan.test.mjs
       - name: Build Neon sync function
         run: npm ci --prefix sync-api && npm --prefix sync-api run bundle
+      - name: Test learned vocabulary
+        run: node tests/vocabulary.test.cjs
       - name: Test PWA shell and cache migration assets
         run: node tests/pwa.test.cjs
       - name: Test phrase data
