@@ -282,6 +282,18 @@ body{font-family:var(--sans);line-height:1.5}
 .quick-stats>.quick-stat-link{all:unset;box-sizing:border-box;cursor:pointer;display:block;background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:14px;padding:14px}.quick-stats>.quick-stat-link:hover{border-color:var(--coral)}.quick-stat-link:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
 .quick-stat-link span{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:720px){.learned-toolbar{flex-direction:column;align-items:stretch}.learned-grid{grid-template-columns:1fr}}
+.vocabulary-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 20px}
+.vocabulary-controls .filter-row{display:flex;flex-wrap:wrap;gap:8px}
+.vocabulary-search{display:flex;align-items:center;gap:8px;min-width:min(320px,100%);padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.vocabulary-search svg{width:20px;height:20px;flex:none}
+.vocabulary-search input{width:100%;border:0;outline:0;background:transparent;color:inherit;font:inherit}
+.vocabulary-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.vocabulary-card{display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--line);border-radius:18px;background:#fffdf8}
+.vocabulary-card h2{margin:0;font:500 clamp(23px,2vw,32px)/1.2 Georgia,serif}
+.vocabulary-example,.vocabulary-meaning{margin:0;line-height:1.5}
+.vocabulary-example{font-weight:600}.vocabulary-meaning{color:var(--muted)}
+.vocabulary-card .text-btn{align-self:flex-start;margin-top:auto;padding-top:8px}
+@media(max-width:720px){.vocabulary-controls{align-items:stretch}.vocabulary-search{width:100%}.vocabulary-grid{grid-template-columns:1fr}}
 .speech-transcript-label{display:block;margin:1rem 0;font-size:.9rem;font-weight:700;color:#48473f}
 .speech-transcript-label textarea{display:block;box-sizing:border-box;width:100%;margin-top:.5rem;padding:.8rem 1rem;border:1px solid #d8d4c9;border-radius:14px;background:#fff;color:#222;font:inherit;line-height:1.5;resize:vertical}
 .speech-transcript-label textarea:focus{outline:2px solid #e8675a;outline-offset:2px}
