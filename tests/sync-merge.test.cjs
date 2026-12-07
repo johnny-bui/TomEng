@@ -19,6 +19,7 @@ const local = {
     },
   },
   reviews: { p3: { lastRating: 'good', syncModifiedAt: '2026-11-14T10:00:00.000Z' } },
+  customVocabulary: { 'might need to': { expression:'might need to', meaning:'có thể sẽ cần', syncModifiedAt:'2026-11-14T10:00:00.000Z' } },
   sessions: [{ date: '2026-11-14', lessonId: 'lesson_1', sessionSequence: 1, phraseIds: ['p2'], newPhraseIds: ['p2'] }],
   activeSession: { lessonId: 'lesson_2', learnIndex: 2 },
   migration: { unresolvedIds: ['old-1'] },
@@ -42,6 +43,7 @@ const remote = {
     },
   },
   reviews: { p3: { lastRating: 'again', syncModifiedAt: '2026-11-13T10:00:00.000Z' } },
+  customVocabulary: { 'impact on': { expression:'impact on', meaning:'tác động đến', syncModifiedAt:'2026-11-13T10:00:00.000Z' } },
   sessions: [
     { date: '2026-11-14', lessonId: 'lesson_1', sessionSequence: 1, phraseIds: ['p1'], newPhraseIds: ['p1'] },
     { date: '2026-11-13', lessonId: 'lesson_0', sessionSequence: 1, phraseIds: ['p4'], newPhraseIds: ['p4'] },
@@ -58,6 +60,7 @@ assert.deepEqual(new Set(merged.activityDates), new Set(['2026-11-13', '2026-11-
 assert.deepEqual(new Set(merged.completions.lesson_1.practicedPhraseIds), new Set(['p1', 'p2']), 'concurrent lesson completions preserve both practiced phrase sets');
 assert.deepEqual(new Set(merged.completions.lesson_1.newPhraseIds), new Set(['p1', 'p2', 'p3']), 'completion candidate IDs are unioned without losing newly introduced phrases');
 assert.equal(merged.reviews.p3.lastRating, 'good', 'the later spaced-repetition result wins');
+assert.deepEqual(Object.keys(merged.customVocabulary).sort(),['impact on','might need to'],'custom vocabulary merges across devices');
 assert.equal(merged.activeSession.learnIndex, 2, 'the latest active session is preserved');
 assert.equal(merged.sessions.length, 3, 'same-day sessions with different phrase snapshots do not collide');
 assert.deepEqual(new Set(merged.migration.unresolvedIds), new Set(['old-1', 'old-2']), 'migration recovery metadata merges');

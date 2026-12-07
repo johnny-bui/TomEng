@@ -18,6 +18,7 @@ TomEng là ứng dụng tĩnh, lưu tiến độ trên thiết bị. Nội dung 
 - TTS dùng giọng có sẵn trên thiết bị ở tốc độ 0.8× hoặc 1×.
 - Library tìm theo câu, bản dịch, tình huống, mẫu câu và mẹo nhớ. Rescue Mode có thể tìm mọi cụm theo tình huống.
 - PWA lưu shell và snapshot migration để mở lại khi offline; backup/restore nằm trong ứng dụng.
+- ChatGPT có thể đề xuất lưu từ/cụm vào Kho từ hoặc đánh dấu câu bài học. Người học phải bấm xác nhận trong chat; AI không được đổi tiến độ học hoặc lịch ôn.
 
 ## Chạy local
 

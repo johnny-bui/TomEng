@@ -71,7 +71,7 @@ export async function processChatOne(sql,model=process.env.TOMENG_AI_MODEL||'gpt
     RETURNING id,phrase_ids,question,history,attempts`;
   const job=rows[0];if(!job)return false;
   try {
-    const result=validateChat((await askModel(chatRequestBody(job,model))).output);
+    const result=validateChat((await askModel(chatRequestBody(job,model))).output,job);
     await sql`UPDATE public.tomeng_lesson_chat
       SET status='done',result=${JSON.stringify(result)}::jsonb,error_code=NULL,completed_at=now(),locked_at=NULL,updated_at=now()
       WHERE id=${job.id} AND status='running'`;
