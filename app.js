@@ -8,7 +8,7 @@
   const PREVIOUS_ENGINE_KEY = 'tomeng_reflex_v3';
   const BACKUP_KEY = 'tomeng_native_v3_migration_backup';
   // MAJOR.MINOR.PATCH: major for breaking changes, minor for features, patch for fixes/content.
-  const APP_VERSION = '3.12.0';
+  const APP_VERSION = '3.13.0';
   const CONTENT_VERSION = 'native-v3.4';
   const CURRENT_PLAN_VERSION = 'native-v3.4';
   const LEGACY_PLANS = [window.TOMENG_LEGACY_LESSON_PLAN_V3_3,window.TOMENG_LEGACY_LESSON_PLAN_V3_2,window.TOMENG_LEGACY_LESSON_PLAN_V3_1,window.TOMENG_LEGACY_LESSON_PLAN_V3].filter(Boolean);
@@ -39,7 +39,7 @@
   const dateKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
   const shiftDate = (key, days) => { const [y,m,d] = key.split('-').map(Number); const date = new Date(y,m-1,d+days,12); return dateKey(date); };
   const daysBetween = (a,b) => { const toUtc = (key) => { const [y,m,d] = key.split('-').map(Number); return Date.UTC(y,m-1,d); }; return Math.round((toUtc(b)-toUtc(a))/86400000); };
-  const emptyStore = () => ({ schemaVersion:7, contentVersion:CONTENT_VERSION, saved:[], learned:[], introducedPhraseIds:[], accent:'en-US', track:'mixed', speechRate:1, speakingPracticed:[], selfReportedPractice:[], completions:{}, sessions:[], reviews:{}, contentEdits:{}, activityDates:[], streak:0, activeSession:null, lastCompletedLessonId:null, migration:null });
+  const emptyStore = () => ({ schemaVersion:7, contentVersion:CONTENT_VERSION, saved:[], learned:[], introducedPhraseIds:[], accent:'en-US', track:'mixed', speechRate:1, speakingPracticed:[], selfReportedPractice:[], completions:{}, sessions:[], reviews:{}, contentEdits:{}, customVocabulary:{}, activityDates:[], streak:0, activeSession:null, lastCompletedLessonId:null, migration:null });
   function safeRead(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }
   function introducedFromEvidence(input) {
     const ids=new Set((input.introducedPhraseIds||[]).filter((id)=>byId.has(id)));
@@ -67,6 +67,7 @@
       sessions:Array.isArray(input.sessions) ? input.sessions : [],
       reviews:input.reviews && typeof input.reviews==='object' ? input.reviews : {},
       contentEdits:input.contentEdits && typeof input.contentEdits==='object' ? input.contentEdits : {},
+      customVocabulary:input.customVocabulary && typeof input.customVocabulary==='object' && !Array.isArray(input.customVocabulary) ? input.customVocabulary : {},
       activityDates:[...new Set(input.activityDates || [])].sort(),
       speakingPracticed:[...new Set((input.speakingPracticed || []).filter((id)=>byId.has(id)))],
       selfReportedPractice:[...new Set((input.selfReportedPractice || []).filter((id)=>byId.has(id)))],
@@ -176,7 +177,7 @@
       for(const id of new Set([...before,...after]))if(before.has(id)!==after.has(id))bucket[id]={value:after.has(id),at:modifiedAt};
       meta[field]=bucket;
     }
-    for(const field of ['reviews','completions','contentEdits']){
+    for(const field of ['reviews','completions','contentEdits','customVocabulary']){
       const prior=previous[field]||{};
       for(const [id,value] of Object.entries(store[field]||{})){
         if(JSON.stringify(value)!==JSON.stringify(prior[id])&&value&&typeof value==='object')store[field][id]={...value,syncModifiedAt:modifiedAt};
@@ -426,8 +427,9 @@
     const ids = scope === 'latest' ? latestIds : [...introduced];
     const query = String(ui.vocabularyQuery || '').trim().toLocaleLowerCase();
     const entries = (window.TOMENG_VOCABULARY?.collect(PHRASES, ids) || []).filter(entry => !query || [entry.expression, entry.example, entry.meaning].some(value => value.toLocaleLowerCase().includes(query)));
-    const card = entry => `<article class="vocabulary-card"><div class="eyebrow">${esc(entry.id)}${entry.phraseIds.length > 1 ? ` · ${entry.phraseIds.length} câu` : ''}</div><h2>${esc(entry.expression)}</h2><p class="vocabulary-example">${esc(entry.example)}</p><p class="vocabulary-meaning">${esc(entry.meaning)}</p><button class="text-btn" data-open="${esc(entry.id)}">Xem cụm trong bài →</button></article>`;
-    return `<header class="page-head"><div class="eyebrow">Ôn từ theo cụm đã học</div><h1>Kho từ của anh.</h1><p class="subcopy">Từ hoặc cách kết hợp được lấy từ câu mẫu đã học. Khi câu có giới từ đi liền, kho từ ghi cùng giới từ, ví dụ “impact on”. Chạm vào thẻ để xem tình huống và cách dùng.</p></header><section class="vocabulary-controls"><div class="filter-row"><button class="filter ${scope === 'latest' ? 'active' : ''}" data-vocabulary-scope="latest" ${latestIds.length ? '' : 'disabled'}>Buổi gần nhất · ${latestIds.length}</button><button class="filter ${scope === 'all' ? 'active' : ''}" data-vocabulary-scope="all">Tất cả đã học · ${introduced.size}</button></div><label class="vocabulary-search">${icon('search')}<input id="vocabulary-search" type="search" value="${esc(ui.vocabularyQuery)}" placeholder="Tìm từ hoặc câu mẫu" aria-label="Tìm trong từ đã học"></label></section>${entries.length ? `<section class="vocabulary-grid">${entries.map(card).join('')}</section>` : `<section class="empty">${introduced.size ? 'Không tìm thấy từ phù hợp.' : 'Hoàn tất một buổi học để kho từ xuất hiện ở đây.'}</section>`}`;
+    const custom = Object.values(store.customVocabulary || {}).filter(entry => entry && typeof entry.expression==='string' && (!query || [entry.expression,entry.example,entry.meaning].some(value => String(value||'').toLocaleLowerCase().includes(query))));
+    const card = entry => `<article class="vocabulary-card"><div class="eyebrow">${entry.source==='ai'?'Anh đã lưu qua AI':esc(entry.id)}${entry.phraseIds?.length > 1 ? ` · ${entry.phraseIds.length} câu` : ''}</div><h2>${esc(entry.expression)}</h2><p class="vocabulary-example">${esc(entry.example)}</p><p class="vocabulary-meaning">${esc(entry.meaning)}</p>${byId.has(entry.phraseId||entry.id)?`<button class="text-btn" data-open="${esc(entry.phraseId||entry.id)}">Xem cụm trong bài →</button>`:''}</article>`;
+    return `<header class="page-head"><div class="eyebrow">Ôn từ theo cụm đã học</div><h1>Kho từ của anh.</h1><p class="subcopy">Từ và giới từ đi liền được lấy từ câu mẫu, ví dụ “impact on”. Anh cũng có thể nhờ AI đề xuất mục từ rồi bấm Lưu trong chat.</p></header><section class="vocabulary-controls"><div class="filter-row"><button class="filter ${scope === 'latest' ? 'active' : ''}" data-vocabulary-scope="latest" ${latestIds.length ? '' : 'disabled'}>Buổi gần nhất · ${latestIds.length}</button><button class="filter ${scope === 'all' ? 'active' : ''}" data-vocabulary-scope="all">Tất cả đã học · ${introduced.size}</button></div><label class="vocabulary-search">${icon('search')}<input id="vocabulary-search" type="search" value="${esc(ui.vocabularyQuery)}" placeholder="Tìm từ hoặc câu mẫu" aria-label="Tìm trong từ đã học"></label></section>${custom.length?`<div class="section-head"><h2>Đã lưu thêm · ${custom.length}</h2></div><section class="vocabulary-grid">${custom.map(card).join('')}</section>`:''}<div class="section-head"><h2>${scope==='latest'?'Từ của buổi gần nhất':'Từ trong cụm đã học'}</h2></div>${entries.length ? `<section class="vocabulary-grid">${entries.map(card).join('')}</section>` : `<section class="empty">${introduced.size ? 'Không tìm thấy từ phù hợp.' : 'Hoàn tất một buổi học để kho từ xuất hiện ở đây.'}</section>`}`;
   }
   function learnedPage() {
     const groups=learnedGroups(),filter=groups[ui.learnedFilter]?ui.learnedFilter:'all',list=groups[filter],limit=ui.learnedLimit||60,reveal=!!ui.learnedReveal;
@@ -489,6 +491,23 @@
     try{play(primaryVoice);return true;}catch{activeSpeechUtterance=null;toast('Không mở được giọng đọc trên thiết bị này.');return false;}
   }
   function toggleSave(id) { store.saved=isSaved(id)?store.saved.filter(x=>x!==id):[...store.saved,id];if(save())toast(isSaved(id)?'Đã bỏ khỏi sổ.':'Đã lưu vào sổ tay.');render(); }
+  function applyChatAction(action) {
+    if(!action||typeof action!=='object')return {ok:false,message:'Đề xuất không hợp lệ.'};
+    if(action.type==='save_vocabulary'){
+      const expression=String(action.term||'').trim().replace(/\s+/g,' '),meaning=String(action.meaning||'').trim(),example=String(action.example||'').trim();
+      if(!expression||expression.length>80||!meaning||meaning.length>200||example.length>350)return {ok:false,message:'Mục từ không hợp lệ.'};
+      const key=expression.toLocaleLowerCase(),before=store.customVocabulary;
+      store.customVocabulary={...before,[key]:{expression,meaning,example,phraseId:byId.has(action.phraseId)?action.phraseId:'',source:'ai'}};
+      if(!save()){store.customVocabulary=before;return {ok:false,message:'Chưa lưu được trên thiết bị. Hãy kiểm tra bộ nhớ.'};}
+      render();return {ok:true,message:`Đã lưu “${expression}” vào Kho từ.`};
+    }
+    if(action.type==='bookmark_phrase'&&byId.has(action.phraseId)){
+      const id=action.phraseId;if(store.saved.includes(id))return {ok:true,message:'Câu này đã có trong Đã lưu.'};
+      store.saved=[...store.saved,id];if(!save()){store.saved=store.saved.filter(item=>item!==id);return {ok:false,message:'Chưa lưu được trên thiết bị.'};}
+      render();return {ok:true,message:'Đã đánh dấu câu vào Đã lưu.'};
+    }
+    return {ok:false,message:'TomEng chưa hỗ trợ thao tác này.'};
+  }
   function advanceReview(p,rating) { const s=store.activeSession, expected=s?.reviewPhraseIds?.[s?.reviewIndex];if(!s||s.phase!=='review'||!s.revealed||p.id!==expected)return;ratePhrase(p.id,rating);s.reviewDone.push(p.id);s.reviewIndex++;s.revealed=false;if(s.reviewIndex>=s.reviewPhraseIds.length){s.phase='learn';s.learnIndex=0;}save();render(); }
   function advanceNew(p,mark) { const s=store.activeSession,lesson=activeLesson();if(!s||s.phase!=='learn'||!s.revealed||p.id!==phraseIdsForSession(lesson)[s.learnIndex])return;if(!s.learnedViewed.includes(p.id))s.learnedViewed.push(p.id);if(mark==='ready')store.selfReportedPractice=[...new Set([...store.selfReportedPractice,p.id])];s.learnIndex++;s.revealed=false;ui.speakingId=null;ui.transcript='';if(s.learnIndex>=5){s.phase='quick';s.recallIndex=0;}save();render(); }
   function advanceRecall(p,rating) { const s=store.activeSession,lesson=activeLesson();if(!s||s.phase!=='quick'||!s.recallRevealed||p.id!==phraseIdsForSession(lesson)[s.recallIndex])return;ratePhrase(p.id,rating);if(rating==='good')store.learned=[...new Set([...store.learned,p.id])];else store.learned=store.learned.filter((x)=>x!==p.id);s.recallDone.push(p.id);s.recallIndex++;s.recallRevealed=false;if(s.recallIndex===5)s.phase='apply';ui.speakingId=null;ui.transcript='';save();render(); }
@@ -1018,6 +1037,6 @@
       store=normalized;lastSyncSnapshot=JSON.parse(JSON.stringify(store));render();return true;
     } catch(error) { console.warn('Cloud state was not applied:',error?.message||'local persistence unavailable');return false; }
   }
-  window.TomEng={version:3,appVersion:APP_VERSION,storageKey:V3_KEY,phraseCount:PHRASES.length,getState:()=>JSON.parse(JSON.stringify(store)),applyCloudState,getPersistenceState:()=>persistenceWarning?'unsaved':'saved',getNextInterval:nextInterval,getDateKey:dateKey,shiftDate};
+  window.TomEng={version:3,appVersion:APP_VERSION,storageKey:V3_KEY,phraseCount:PHRASES.length,getState:()=>JSON.parse(JSON.stringify(store)),applyCloudState,applyChatAction,getPersistenceState:()=>persistenceWarning?'unsaved':'saved',getNextInterval:nextInterval,getDateKey:dateKey,shiftDate};
   render();
 })();

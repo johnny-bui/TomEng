@@ -104,6 +104,7 @@
     merged.completions=mergeMap(local.completions,remote.completions,localTime,remoteTime,'completions');
     merged.reviews=mergeMap(local.reviews,remote.reviews,localTime,remoteTime,'reviews');
     merged.contentEdits=mergeMap(local.contentEdits,remote.contentEdits,localTime,remoteTime,'contentEdits');
+    merged.customVocabulary=mergeMap(local.customVocabulary,remote.customVocabulary,localTime,remoteTime,'customVocabulary');
     const sessions=new Map();
     for(const [collection,stamp] of [[remote.sessions||[],remoteTime],[local.sessions||[],localTime]]) for(const item of collection){
       const key=keyOfSession(item); if(!(item?.id||item?.date||item?.lessonId)) continue;

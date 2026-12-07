@@ -20,4 +20,7 @@
 .chat-form-actions button:first-child:not(:last-child){background:#e9eee3;color:#232321}
 .chat-form-actions button:disabled{opacity:.5;cursor:default}
 .chat-signin p{font-size:12px;line-height:1.5;color:#77736c}
+.chat-proposal{display:flex;flex-direction:column;gap:5px;margin-top:12px;padding:11px;border:1px solid #d8d1c2;border-radius:12px;background:#fffdf8}
+.chat-proposal strong{font-size:16px}.chat-proposal small{margin:0}.chat-proposal span{color:#3b6b4b;font-weight:700}
+.chat-proposal button{align-self:flex-start;margin-top:6px;border:0;border-radius:20px;padding:9px 12px;background:#232321;color:#fff;font-weight:700;cursor:pointer}
 @media(max-width:720px){#lesson-chat-root{right:15px;bottom:calc(77px + env(safe-area-inset-bottom))}.chat-panel{bottom:66px;height:min(570px,calc(100dvh - 165px))}#lesson-chat-form textarea{font-size:16px}}

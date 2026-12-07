@@ -26,8 +26,13 @@ test('lesson chat uses canonical phrases and bounded structured feedback', () =>
   assert.equal(input.question,'Vì sao dùng slower?');
   assert.equal(body.store,false);
   assert.throws(()=>chatRequestBody({phrase_ids:['p9999'],question:'Why?',history:[]}),/UNKNOWN_PHRASE_ID/);
-  assert.deepEqual(validateChat({answer:'Slower là so sánh hơn.',example:'Could you speak a little slower?'}),{answer:'Slower là so sánh hơn.',example:'Could you speak a little slower?'});
-  assert.throws(()=>validateChat({answer:'x'.repeat(3001),example:''}),/INVALID_CHAT_RESPONSE/);
+  const none={type:'none',term:'',meaning:'',example:'',phraseId:''};
+  assert.deepEqual(validateChat({answer:'Slower là so sánh hơn.',example:'Could you speak a little slower?',action:none}),{answer:'Slower là so sánh hơn.',example:'Could you speak a little slower?',action:{type:'none'}});
+  const save={type:'save_vocabulary',term:'might need to',meaning:'có thể sẽ cần',example:'We might need to adjust the deadline.',phraseId:'p001'};
+  assert.equal(validateChat({answer:'Anh có thể lưu.',example:'',action:save}).action.term,'might need to');
+  assert.throws(()=>validateChat({answer:'Lưu câu.',example:'',action:{...none,type:'bookmark_phrase',phraseId:'p1200'}},{phrase_ids:['p001']}),/INVALID_CHAT_ACTION/);
+  assert.throws(()=>validateChat({answer:'Lưu từ.',example:'',action:{...save,term:'x'.repeat(81)}}),/INVALID_CHAT_ACTION/);
+  assert.throws(()=>validateChat({answer:'x'.repeat(3001),example:'',action:none}),/INVALID_CHAT_RESPONSE/);
 });
 
 test('lesson chat API rejects malformed IDs, long text and forged history', () => {

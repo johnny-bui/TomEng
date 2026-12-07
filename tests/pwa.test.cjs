@@ -29,24 +29,24 @@ const sandbox = {
   Response: { error: () => ({ error: true }) }
 };
 vm.runInNewContext(source, sandbox);
-assert.match(source, /const CACHE = 'tomeng-v40-vocabulary'/, 'updated worker creates a new cache version');
+assert.match(source, /const CACHE = 'tomeng-v41-chat-actions'/, 'updated worker creates a new cache version');
 
 (async () => {
   let installPromise;
   handlers.install({ waitUntil: promise => { installPromise = promise; } });
   await installPromise;
   assert.ok(skipped, 'install activates the updated worker without waiting for an old tab');
-  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3.js?v=3.12.0'));
-  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3_1.js?v=3.12.0'));
-  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3_2.js?v=3.12.0'));
-  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3_3.js?v=3.12.0'));
-  assert.ok(cacheShell.includes('./app.js?v=3.12.0'));
-  assert.ok(cacheShell.includes('./sync-merge.js?v=3.12.0'));
-  assert.ok(cacheShell.includes('./auth-session.js?v=3.12.0'));
-  assert.ok(cacheShell.includes('./cloud-sync.js?v=3.12.0'));
-  assert.ok(cacheShell.includes('./lesson-chat.js?v=3.12.0'));
-  assert.ok(cacheShell.includes('./lesson-chat.css?v=3.12.0'));
-  assert.ok(cacheShell.includes('./vocabulary.js?v=3.12.0'));
+  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3.js?v=3.13.0'));
+  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3_1.js?v=3.13.0'));
+  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3_2.js?v=3.13.0'));
+  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3_3.js?v=3.13.0'));
+  assert.ok(cacheShell.includes('./app.js?v=3.13.0'));
+  assert.ok(cacheShell.includes('./sync-merge.js?v=3.13.0'));
+  assert.ok(cacheShell.includes('./auth-session.js?v=3.13.0'));
+  assert.ok(cacheShell.includes('./cloud-sync.js?v=3.13.0'));
+  assert.ok(cacheShell.includes('./lesson-chat.js?v=3.13.0'));
+  assert.ok(cacheShell.includes('./lesson-chat.css?v=3.13.0'));
+  assert.ok(cacheShell.includes('./vocabulary.js?v=3.13.0'));
 
   let activatePromise;
   handlers.activate({ waitUntil: promise => { activatePromise = promise; } });
@@ -55,7 +55,7 @@ assert.match(source, /const CACHE = 'tomeng-v40-vocabulary'/, 'updated worker cr
   assert.ok(claimed, 'new worker controls open clients');
 
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(index, /sw\.js\?v=40-vocabulary/);
+  assert.match(index, /sw\.js\?v=41-chat-actions/);
   assert.ok(index.indexOf('legacy-lesson-plan-v3.js') < index.indexOf('app.js'));
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   const sync = fs.readFileSync(path.join(root, 'cloud-sync.js'), 'utf8');
