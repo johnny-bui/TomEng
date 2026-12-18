@@ -29,24 +29,24 @@ const sandbox = {
   Response: { error: () => ({ error: true }) }
 };
 vm.runInNewContext(source, sandbox);
-assert.match(source, /const CACHE = 'tomeng-v41-chat-actions'/, 'updated worker creates a new cache version');
+assert.match(source, /const CACHE = 'tomeng-v42-ios-speech-recovery'/, 'updated worker creates a new cache version');
 
 (async () => {
   let installPromise;
   handlers.install({ waitUntil: promise => { installPromise = promise; } });
   await installPromise;
   assert.ok(skipped, 'install activates the updated worker without waiting for an old tab');
-  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3.js?v=3.13.0'));
-  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3_1.js?v=3.13.0'));
-  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3_2.js?v=3.13.0'));
-  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3_3.js?v=3.13.0'));
-  assert.ok(cacheShell.includes('./app.js?v=3.13.0'));
-  assert.ok(cacheShell.includes('./sync-merge.js?v=3.13.0'));
-  assert.ok(cacheShell.includes('./auth-session.js?v=3.13.0'));
-  assert.ok(cacheShell.includes('./cloud-sync.js?v=3.13.0'));
-  assert.ok(cacheShell.includes('./lesson-chat.js?v=3.13.0'));
-  assert.ok(cacheShell.includes('./lesson-chat.css?v=3.13.0'));
-  assert.ok(cacheShell.includes('./vocabulary.js?v=3.13.0'));
+  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3.js?v=3.13.1'));
+  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3_1.js?v=3.13.1'));
+  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3_2.js?v=3.13.1'));
+  assert.ok(cacheShell.includes('./legacy-lesson-plan-v3_3.js?v=3.13.1'));
+  assert.ok(cacheShell.includes('./app.js?v=3.13.1'));
+  assert.ok(cacheShell.includes('./sync-merge.js?v=3.13.1'));
+  assert.ok(cacheShell.includes('./auth-session.js?v=3.13.1'));
+  assert.ok(cacheShell.includes('./cloud-sync.js?v=3.13.1'));
+  assert.ok(cacheShell.includes('./lesson-chat.js?v=3.13.1'));
+  assert.ok(cacheShell.includes('./lesson-chat.css?v=3.13.1'));
+  assert.ok(cacheShell.includes('./vocabulary.js?v=3.13.1'));
 
   let activatePromise;
   handlers.activate({ waitUntil: promise => { activatePromise = promise; } });
