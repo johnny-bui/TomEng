@@ -31,7 +31,8 @@ Required function environment values (configure in Neon, never commit them):
 - `DATABASE_URL`: connection string for the scoped `tomeng_sync_api` role.
 - `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`: values from this branch's Neon Auth.
 - `TOMENG_OWNER_EMAIL`: verified owner email allow-list.
-- `TOMENG_APP_ORIGIN`: `https://johnny-bui.github.io`.
+- `TOMENG_APP_ORIGIN`: `https://johnny-bui.github.io`. The API also allows
+  `https://eng.tomdesign.vn` for the custom domain during the migration.
 
 Build with `npm ci && npm run bundle`, then deploy `dist/index.mjs` in a
 ZIP archive as `index.mjs` to the `tomengsync` Neon Function.

@@ -3,7 +3,7 @@ import { createPublicKey, verify } from 'node:crypto';
 import { validChatInput } from './chat-input.mjs';
 
 const sql = neon(process.env.DATABASE_URL);
-const APP_ORIGIN = process.env.TOMENG_APP_ORIGIN;
+const APP_ORIGINS = new Set([process.env.TOMENG_APP_ORIGIN, 'https://eng.tomdesign.vn']);
 const OWNER_EMAIL = String(process.env.TOMENG_OWNER_EMAIL || '').trim().toLowerCase();
 const AUTH_URL = process.env.NEON_AUTH_BASE_URL;
 const JWKS_URL = process.env.NEON_AUTH_JWKS_URL;
@@ -17,8 +17,8 @@ function response(body, status, origin) {
     'cache-control': 'no-store',
     'vary': 'Origin',
   });
-  if (origin === APP_ORIGIN) {
-    headers.set('access-control-allow-origin', APP_ORIGIN);
+  if (APP_ORIGINS.has(origin)) {
+    headers.set('access-control-allow-origin', origin);
     headers.set('access-control-allow-methods', 'GET, POST, OPTIONS');
     headers.set('access-control-allow-headers', 'Authorization, Content-Type');
     headers.set('access-control-max-age', '600');
@@ -157,7 +157,7 @@ async function lessonChatRequest(request,userId,origin,url) {
 export default {
   async fetch(request) {
     const origin = request.headers.get('origin');
-    if (origin !== APP_ORIGIN) return response({ error: 'origin_not_allowed' }, 403, origin);
+    if (!APP_ORIGINS.has(origin)) return response({ error: 'origin_not_allowed' }, 403, origin);
     if (request.method === 'OPTIONS') return response({}, 204, origin);
     if (!['GET', 'POST'].includes(request.method)) return response({ error: 'method_not_allowed' }, 405, origin);
 
