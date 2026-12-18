@@ -8,7 +8,7 @@
   const PREVIOUS_ENGINE_KEY = 'tomeng_reflex_v3';
   const BACKUP_KEY = 'tomeng_native_v3_migration_backup';
   // MAJOR.MINOR.PATCH: major for breaking changes, minor for features, patch for fixes/content.
-  const APP_VERSION = '3.13.0';
+  const APP_VERSION = '3.13.1';
   const CONTENT_VERSION = 'native-v3.4';
   const CURRENT_PLAN_VERSION = 'native-v3.4';
   const LEGACY_PLANS = [window.TOMENG_LEGACY_LESSON_PLAN_V3_3,window.TOMENG_LEGACY_LESSON_PLAN_V3_2,window.TOMENG_LEGACY_LESSON_PLAN_V3_1,window.TOMENG_LEGACY_LESSON_PLAN_V3].filter(Boolean);
@@ -832,7 +832,8 @@
     const rec=window._tomengRecognition;
     if(!rec||ui.speakingId!==id||ui.speechStopping)return;
     ui.speechStopping=true;render();
-    try{rec.stop();}catch{window._tomengRecognition=null;ui.speechStopping=false;ui.speechError=true;ui.transcript='Không dừng được micro. Hãy thử lại.';render();}
+    try{rec.stop();if(window._tomengRecognition===rec){rec._tomengStopTimer=setTimeout(()=>{if(window._tomengRecognition===rec){try{rec.abort?.();}catch{}rec.onend?.();}},2500);rec._tomengStopTimer.unref?.();}}
+    catch{try{rec.abort?.();}catch{}rec.onend?.();}
   }
   function startSpeech(id) {
     if(!byId.has(id))return;
@@ -840,8 +841,13 @@
     const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
     ui.aiAnalysis=null;ui.speakingId=id;ui.transcript='';ui.speechFinal='';ui.speechInterim='';ui.speechStopping=false;ui.speechError=false;
     if(!Speech){ui.speechError=true;ui.transcript='Trình duyệt chưa hỗ trợ nhận dạng giọng nói.';render();return;}
-    try{window._tomengRecognition?.abort?.();}catch{}
-    const rec=new Speech();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+    const previous=window._tomengRecognition;
+    window._tomengRecognition=null;
+    if(previous){clearTimeout(previous._tomengIdleTimer);clearTimeout(previous._tomengStopTimer);try{previous.abort?.();}catch{}}
+    if('speechSynthesis'in window){try{window.speechSynthesis.cancel();}catch{}}
+    const rec=new Speech();rec.lang='en-US';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+    const clearTimers=()=>{clearTimeout(rec._tomengIdleTimer);clearTimeout(rec._tomengStopTimer);};
+    const armIdleTimer=()=>{clearTimeout(rec._tomengIdleTimer);rec._tomengIdleTimer=setTimeout(()=>{if(window._tomengRecognition!==rec||ui.speechStopping)return;try{rec.abort?.();}catch{}rec.onend?.();},15000);rec._tomengIdleTimer.unref?.();};
     rec.onresult=event=>{
       if(window._tomengRecognition!==rec)return;
       /* Chỉ giữ lượt nói cuối: bỏ các đoạn trước (kể cả đọc sai) để không cộng dồn vào kết quả. */
@@ -850,19 +856,19 @@
         const result=event.results[n],part=String(result?.[0]?.transcript||'').trim();
         if(part){lastText=part;lastIsFinal=!!result.isFinal;break;}
       }
-      ui.speechFinal=lastText;ui.speechInterim=lastIsFinal?'':lastText;render();
+      ui.speechFinal=lastText;ui.speechInterim=lastIsFinal?'':lastText;armIdleTimer();render();
     };
     rec.onerror=event=>{
       if(window._tomengRecognition!==rec)return;
-      window._tomengRecognition=null;ui.speechStopping=false;ui.speechError=true;
+      if(ui.speechFinal&&event.error!=='not-allowed'&&event.error!=='service-not-allowed'){rec.onend();return;}
+      clearTimers();window._tomengRecognition=null;ui.speechStopping=false;ui.speechError=true;
       ui.transcript=event.error==='not-allowed'?'Micro chưa được cấp quyền. Hãy bật quyền micro rồi thử lại.':event.error==='no-speech'?'Chưa nghe được câu nói. Hãy thử lại gần micro hơn.':`Không nhận được câu nói (${event.error||'unknown'}). Hãy thử lại.`;
-      ui.speechInterim='';render();
+      ui.speechInterim='';try{rec.abort?.();}catch{}render();
     };
     rec.onend=()=>{
       if(window._tomengRecognition!==rec)return;
-      const stopped=ui.speechStopping;
+      clearTimers();
       window._tomengRecognition=null;ui.speechStopping=false;
-      if(!stopped){ui.speechError=true;ui.transcript='Micro đã tự dừng trước khi anh bấm Dừng. Hãy thử lại.';ui.speechInterim='';render();return;}
       ui.transcript=String(ui.speechFinal||'').trim();ui.speechInterim='';
       if(ui.transcript){
         store.speakingPracticed=[...new Set([...store.speakingPracticed,id])];
@@ -872,11 +878,11 @@
         else if(ui.page==='learn'&&session?.phase==='quick'&&phraseIdsForSession(activeLesson())[session.recallIndex]===id)session.recallRevealed=true;
         else if(ui.page==='practice')ui.revealed=true;
         save();
-      }else{ui.speechError=true;ui.transcript='Chưa nhận được câu nói. Tiến độ chưa thay đổi.';}
+      }else{ui.speechError=true;ui.transcript='Chưa nhận được câu nói. Hãy thử lại và kiểm tra quyền micro của Safari.';}
       render();
     };
     window._tomengRecognition=rec;
-    try{rec.start();}catch{window._tomengRecognition=null;ui.speechError=true;ui.transcript='Không mở được micro. Tiến độ chưa thay đổi.';}
+    try{rec.start();armIdleTimer();}catch{clearTimers();window._tomengRecognition=null;ui.speechError=true;ui.transcript='Không mở được micro. Hãy kiểm tra quyền micro rồi thử lại.';}
     render();
   }
   function migrateImportedStore(data) {
